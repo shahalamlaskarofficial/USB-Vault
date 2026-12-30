@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">USB Vault</string>
+    <string name="notification_channel_operations">Vault Encryption Operations</string>
+    <string name="notification_channel_desc">Shows live progress while encrypting, decrypting, or verifying 7z archives on USB storage.</string>
+</resources>
