@@ -31,15 +31,13 @@ jobs:
             exit 0
           fi
 
-          # Pick the newest/last matching ZIP in repo root
-          ZIP_FILE="${ZIP_FILES[-1]}"
+          ZIP_FILE="${ZIP_FILES[${#ZIP_FILES[@]}-1]}"
           echo "Extracting $ZIP_FILE ..."
 
           rm -rf _extract_tmp
           mkdir -p _extract_tmp
           unzip -oq "$ZIP_FILE" -d _extract_tmp
 
-          # Strip single top-level wrapper folder (e.g. usb-vault/)
           TOP_ENTRIES=(_extract_tmp/*)
           if [ ${#TOP_ENTRIES[@]} -eq 1 ] && [ -d "${TOP_ENTRIES[0]}" ]; then
             SRC_DIR="${TOP_ENTRIES[0]}"
@@ -47,17 +45,20 @@ jobs:
             SRC_DIR="_extract_tmp"
           fi
 
-          # Skip nested .github/workflows so GITHUB_TOKEN push is never rejected
-          rm -rf "$SRC_DIR/.github/workflows"
+          # Never touch workflow files (prevents GITHUB_TOKEN permission rejection)
+          rm -rf "$SRC_DIR/.github"
 
-          # Copy extracted files into repository root
+          # Keep your updated root docs already committed in the repo
+          for keep in README.md LICENSE SECURITY.md THIRD_PARTY_LICENSES.md .gitignore; do
+            if [ -f "./$keep" ] && [ -f "$SRC_DIR/$keep" ]; then
+              rm -f "$SRC_DIR/$keep"
+            fi
+          done
+
           cp -a "$SRC_DIR/." ./
-
-          # Clean up temp folder and uploaded ZIP
           rm -rf _extract_tmp "$ZIP_FILE"
           chmod +x gradlew || true
 
-          # Commit and push extracted source files back to GitHub
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
@@ -97,11 +98,16 @@ jobs:
           gradle-version: "8.9"
 
       - name: Decode optional release keystore
-        if: ${{ secrets.USBVAULT_KEYSTORE_BASE64 != '' }}
+        env:
+          USBVAULT_KEYSTORE_BASE64: ${{ secrets.USBVAULT_KEYSTORE_BASE64 }}
         shell: bash
         run: |
-          echo "${{ secrets.USBVAULT_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/usbvault-release.jks"
-          echo "USBVAULT_KEYSTORE_PATH=$RUNNER_TEMP/usbvault-release.jks" >> "$GITHUB_ENV"
+          if [ -n "$USBVAULT_KEYSTORE_BASE64" ]; then
+            echo "$USBVAULT_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/usbvault-release.jks"
+            echo "USBVAULT_KEYSTORE_PATH=$RUNNER_TEMP/usbvault-release.jks" >> "$GITHUB_ENV"
+          else
+            echo "No release keystore secret configured; building unsigned release APK."
+          fi
 
       - name: Run unit tests
         run: gradle testDebugUnitTest --stacktrace
@@ -120,8 +126,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p build-artifacts
-          cp app/build/outputs/apk/debug/*.apk build-artifacts/
-          cp app/build/outputs/apk/release/*.apk build-artifacts/
+          find app/build/outputs/apk -name "*.apk" -exec cp {} build-artifacts/ \;
           cd build-artifacts
           sha256sum *.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
