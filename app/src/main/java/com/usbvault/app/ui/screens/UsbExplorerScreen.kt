@@ -182,9 +182,7 @@ fun UsbExplorerScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            return
-        }
-
+        } else {
         // Drive switcher chips if multiple mounted
         if (mountedDrives.size > 1) {
             Row(
@@ -415,6 +413,7 @@ fun UsbExplorerScreen(
                     }
                 }
             }
+        }
         }
     }
 

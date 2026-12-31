@@ -201,15 +201,13 @@ fun SecuritySettingsScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "• Engine: $engineVersion (AES-256-CBC + SHA-256 2^19 KDF, standard .7z format).
-" +
-                        "• Offline-only: No INTERNET permission; cloud backup disabled.
-" +
-                        "• Non-destructive: Original USB files are never automatically deleted.
-" +
-                        "• Practical Limits: Strong passphrases (70+ bits) remain essential against offline GPU cracking on stolen drives. Overwriting temp files on flash/UFS is best-effort defense-in-depth alongside Android FBE.
-" +
-                        "• Licenses: USB Vault (MIT) • 7-Zip / 7-Zip-JBinding-4Android (GNU LGPL v2.1) • AndroidX & Kotlin (Apache 2.0).",
+                    text = listOf(
+                        "• Engine: $engineVersion (AES-256-CBC + SHA-256 2^19 KDF, standard .7z format).",
+                        "• Offline-only: No INTERNET permission; cloud backup disabled.",
+                        "• Non-destructive: Original USB files are never automatically deleted.",
+                        "• Practical Limits: Strong passphrases (70+ bits) remain essential against offline GPU cracking on stolen drives. Overwriting temp files on flash/UFS is best-effort defense-in-depth alongside Android FBE.",
+                        "• Licenses: USB Vault (MIT) • 7-Zip / 7-Zip-JBinding-4Android (GNU LGPL v2.1) • AndroidX & Kotlin (Apache 2.0)."
+                    ).joinToString(separator = "\n"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = SlateSecondary
                 )

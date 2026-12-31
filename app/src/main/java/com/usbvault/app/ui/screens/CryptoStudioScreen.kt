@@ -563,10 +563,12 @@ fun CryptoStudioScreen(
                             )
                             OutlinedButton(
                                 onClick = {
-                                    val target = decryptTarget ?: return@OutlinedButton
-                                    val secret = decPassword.toCharArray()
-                                    decPassword = ""
-                                    onStartVerifyArchive(target.uri, target.name, secret)
+                                    val target = decryptTarget
+                                    if (target != null) {
+                                        val secret = decPassword.toCharArray()
+                                        decPassword = ""
+                                        onStartVerifyArchive(target.uri, target.name, secret)
+                                    }
                                 },
                                 enabled = decryptTarget != null && decPassword.isNotEmpty(),
                                 modifier = Modifier
