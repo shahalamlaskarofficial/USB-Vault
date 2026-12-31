@@ -144,6 +144,30 @@ class VaultRepository(
     }
 
     suspend fun refreshMountedDrives(): List<MountedDrive> = withContext(Dispatchers.IO) {
+        val stored = database.mountedDriveDao().getAll()
+        val storedUris = stored.map { it.treeUri }.toSet()
+
+        // Auto-sync any already-granted Android SAF tree permissions (e.g. after Allow or app restart)
+        val persistedTrees = usbDriveManager.getPersistedTreeUris()
+        for ((uri, persistedTime) in persistedTrees) {
+            val uriStr = uri.toString()
+            if (uriStr !in storedUris) {
+                val inspected = usbDriveManager.inspectMountedDrive(
+                    uri,
+                    persistedTime.takeIf { it > 0L } ?: System.currentTimeMillis()
+                )
+                database.mountedDriveDao().upsert(
+                    MountedDriveEntity(
+                        treeUri = uriStr,
+                        displayName = inspected.displayName,
+                        volumeLabel = inspected.volumeLabel,
+                        isRemovableUsb = inspected.isRemovableUsb,
+                        mountedAtMs = inspected.mountedAtMs
+                    )
+                )
+            }
+        }
+
         database.mountedDriveDao().getAll().map { entity ->
             usbDriveManager.inspectMountedDrive(Uri.parse(entity.treeUri), entity.mountedAtMs)
         }

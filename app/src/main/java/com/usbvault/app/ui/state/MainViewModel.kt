@@ -180,6 +180,23 @@ class MainViewModel(
 
     private var lastActivityEpochMs: Long = System.currentTimeMillis()
     private var backgroundedAtEpochMs: Long = 0L
+    @Volatile
+    private var externalPickerOpenedAtMs: Long = 0L
+
+    private fun isExternalPickerActive(): Boolean {
+        val openedAt = externalPickerOpenedAtMs
+        return openedAt > 0L && (System.currentTimeMillis() - openedAt) < 5 * 60 * 1000L
+    }
+
+    fun beginExternalPicker() {
+        externalPickerOpenedAtMs = System.currentTimeMillis()
+        lastActivityEpochMs = System.currentTimeMillis()
+    }
+
+    fun endExternalPicker() {
+        externalPickerOpenedAtMs = 0L
+        lastActivityEpochMs = System.currentTimeMillis()
+    }
 
     val engineVersionLabel: String = SevenZipEngine.engineVersionLabel()
 
@@ -197,7 +214,7 @@ class MainViewModel(
                     val remaining = lockManager.getLockStatus().remainingLockoutMs()
                     _lockState.value = ls.copy(lockoutRemainingMs = remaining)
                 }
-                if (ls.isUnlocked && activeOperation.value == null) {
+                if (ls.isUnlocked && activeOperation.value == null && !isExternalPickerActive()) {
                     val timeoutSec = settings.value.autoLockTimeoutSeconds
                     if (timeoutSec > 0) {
                         val idleMs = System.currentTimeMillis() - lastActivityEpochMs
@@ -216,6 +233,7 @@ class MainViewModel(
 
     fun onAppBackgrounded() {
         backgroundedAtEpochMs = System.currentTimeMillis()
+        if (isExternalPickerActive()) return
         if (settings.value.lockOnBackground && activeOperation.value == null && _lockState.value.isUnlocked) {
             lockVaultNow("App moved to background")
         }
@@ -223,7 +241,7 @@ class MainViewModel(
 
     fun onAppForegrounded() {
         val now = System.currentTimeMillis()
-        if (_lockState.value.isUnlocked && activeOperation.value == null && backgroundedAtEpochMs > 0L) {
+        if (!isExternalPickerActive() && _lockState.value.isUnlocked && activeOperation.value == null && backgroundedAtEpochMs > 0L) {
             val timeoutMs = settings.value.autoLockTimeoutSeconds * 1000L
             if (timeoutMs > 0 && now - backgroundedAtEpochMs > timeoutMs) {
                 lockVaultNow("Session expired while backgrounded")
@@ -366,12 +384,23 @@ class MainViewModel(
 
     fun mountUsbTree(treeUri: Uri) {
         viewModelScope.launch {
-            val drive = repository.mountDrive(treeUri)
-            refreshUsbAndDrives()
-            selectActiveDrive(drive)
-            val discovered = repository.scanAndRegisterVaults(drive)
-            val suffix = if (discovered > 0) " • Discovered $discovered .7z vault(s)" else ""
-            postBannerMessage("Mounted ${drive.displayName}$suffix")
+            try {
+                val drive = repository.mountDrive(treeUri)
+                val refreshed = repository.refreshMountedDrives()
+                _mountedDrives.value = refreshed
+                _connectedHardware.value = repository.detectHardware()
+                val active = refreshed.firstOrNull { it.treeUri == treeUri } ?: drive
+                selectActiveDrive(active)
+                postBannerMessage("Mounted ${active.displayName}")
+
+                // Scan for existing .7z vaults in background so UI updates immediately
+                val discovered = runCatching { repository.scanAndRegisterVaults(active) }.getOrDefault(0)
+                if (discovered > 0) {
+                    postBannerMessage("Indexed $discovered .7z vault(s) on ${active.displayName}")
+                }
+            } catch (e: Exception) {
+                postBannerMessage("Failed to mount drive: ${e.message ?: "Permission error"}")
+            }
         }
     }
 

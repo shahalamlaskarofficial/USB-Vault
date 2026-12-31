@@ -62,6 +62,39 @@ fun UsbVaultNavApp(
         }
     }
 
+    // Register all SAF launchers unconditionally so ActivityResult callbacks are never disposed on lock
+    val mountTreeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        viewModel.endExternalPicker()
+        uri?.let { viewModel.mountUsbTree(it) }
+    }
+    val pickEncryptFilesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        viewModel.endExternalPicker()
+        if (uris.isNotEmpty()) viewModel.addPickedFilesToEncrypt(uris)
+    }
+    val pickEncryptFolderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        viewModel.endExternalPicker()
+        uri?.let { viewModel.addPickedFolderToEncrypt(it) }
+    }
+    val pickEncryptDestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        viewModel.endExternalPicker()
+        uri?.let { viewModel.setEncryptDestination(it) }
+    }
+    val pickDecryptArchiveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        viewModel.endExternalPicker()
+        uri?.let {
+            val name = it.lastPathSegment?.substringAfterLast('/') ?: "vault.7z"
+            viewModel.stageArchiveForDecryption(it, name)
+        }
+    }
+    val pickDecryptDestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        viewModel.endExternalPicker()
+        uri?.let { viewModel.setDecryptDestination(it) }
+    }
+    val pickRecoveryEnvelopeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        viewModel.endExternalPicker()
+        uri?.let { viewModel.setRecoveryEnvelope(it) }
+    }
+
     if (!lockState.isUnlocked) {
         LockScreen(
             state = lockState,
@@ -78,31 +111,6 @@ fun UsbVaultNavApp(
     val currentRoute = backStackEntry?.destination?.route ?: VaultDestination.DASHBOARD.route
 
     var openCryptoInDecryptMode by remember { mutableStateOf(false) }
-
-    val mountTreeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        uri?.let { viewModel.mountUsbTree(it) }
-    }
-    val pickEncryptFilesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) viewModel.addPickedFilesToEncrypt(uris)
-    }
-    val pickEncryptFolderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        uri?.let { viewModel.addPickedFolderToEncrypt(it) }
-    }
-    val pickEncryptDestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        uri?.let { viewModel.setEncryptDestination(it) }
-    }
-    val pickDecryptArchiveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let {
-            val name = it.lastPathSegment?.substringAfterLast('/') ?: "vault.7z"
-            viewModel.stageArchiveForDecryption(it, name)
-        }
-    }
-    val pickDecryptDestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        uri?.let { viewModel.setDecryptDestination(it) }
-    }
-    val pickRecoveryEnvelopeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { viewModel.setRecoveryEnvelope(it) }
-    }
 
     val connectedHardware by viewModel.connectedHardware.collectAsState()
     val mountedDrives by viewModel.mountedDrives.collectAsState()
@@ -164,7 +172,7 @@ fun UsbVaultNavApp(
                             mountedDrives = mountedDrives,
                             vaults = vaults,
                             recentLogs = logs,
-                            onMountUsbClick = { mountTreeLauncher.launch(null) },
+                            onMountUsbClick = { viewModel.beginExternalPicker(); mountTreeLauncher.launch(null) },
                             onRefreshDrives = { viewModel.refreshUsbAndDrives() },
                             onSelectDrive = { drive ->
                                 viewModel.selectActiveDrive(drive)
@@ -195,7 +203,7 @@ fun UsbVaultNavApp(
                             searchQuery = searchQuery,
                             sortOption = sortOption,
                             filter = explorerFilter,
-                            onMountUsb = { mountTreeLauncher.launch(null) },
+                            onMountUsb = { viewModel.beginExternalPicker(); mountTreeLauncher.launch(null) },
                             onSelectDrive = { viewModel.selectActiveDrive(it) },
                             onOpenDirectory = { viewModel.openDirectory(it) },
                             onNavigateBreadcrumb = { viewModel.navigateToBreadcrumb(it) },
@@ -237,13 +245,13 @@ fun UsbVaultNavApp(
                             recoveryEnvelopeUri = recoveryEnvelopeUri,
                             lastEncryptionResult = lastEncResult,
                             lastDecryptionResult = lastDecResult,
-                            onPickFilesToEncrypt = { pickEncryptFilesLauncher.launch(arrayOf("*/*")) },
-                            onPickFolderToEncrypt = { pickEncryptFolderLauncher.launch(null) },
+                            onPickFilesToEncrypt = { viewModel.beginExternalPicker(); pickEncryptFilesLauncher.launch(arrayOf("*/*")) },
+                            onPickFolderToEncrypt = { viewModel.beginExternalPicker(); pickEncryptFolderLauncher.launch(null) },
                             onRemoveEncryptSource = { viewModel.removeEncryptSource(it) },
-                            onPickEncryptDestination = { pickEncryptDestLauncher.launch(null) },
-                            onPickArchiveToDecrypt = { pickDecryptArchiveLauncher.launch(arrayOf("*/*")) },
-                            onPickDecryptDestination = { pickDecryptDestLauncher.launch(null) },
-                            onPickRecoveryEnvelope = { pickRecoveryEnvelopeLauncher.launch(arrayOf("*/*")) },
+                            onPickEncryptDestination = { viewModel.beginExternalPicker(); pickEncryptDestLauncher.launch(null) },
+                            onPickArchiveToDecrypt = { viewModel.beginExternalPicker(); pickDecryptArchiveLauncher.launch(arrayOf("*/*")) },
+                            onPickDecryptDestination = { viewModel.beginExternalPicker(); pickDecryptDestLauncher.launch(null) },
+                            onPickRecoveryEnvelope = { viewModel.beginExternalPicker(); pickRecoveryEnvelopeLauncher.launch(arrayOf("*/*")) },
                             onStartEncrypt = { name, pass, lvl, hdr, solid, threads, verify, recKey ->
                                 viewModel.runEncryption(name, pass, lvl, hdr, solid, threads, verify, recKey)
                             },

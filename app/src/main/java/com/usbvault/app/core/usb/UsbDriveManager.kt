@@ -86,14 +86,22 @@ class UsbDriveManager(private val context: Context) {
         }
     }
 
+    fun getPersistedTreeUris(): List<Pair<Uri, Long>> {
+        return runCatching {
+            context.contentResolver.persistedUriPermissions
+                .filter { it.isReadPermission && DocumentsContract.isTreeUri(it.uri) }
+                .map { it.uri to it.persistedTime }
+        }.getOrDefault(emptyList())
+    }
+
     fun inspectMountedDrive(treeUri: Uri, mountedAtMs: Long): MountedDrive {
         val doc = DocumentFile.fromTreeUri(context, treeUri)
         val online = doc != null && doc.exists() && doc.canRead()
         val treeDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull().orEmpty()
         val isRemovable = !treeDocId.startsWith("primary:", ignoreCase = true)
-        val volumePrefix = treeDocId.substringBefore(':', "USB")
-        val rawName = doc?.name?.takeIf { it.isNotBlank() }
-            ?: if (isRemovable) "USB Drive ($volumePrefix)" else "Internal Storage"
+        val volumePrefix = treeDocId.substringBefore(':', "USB").ifBlank { "USB" }
+        val docNameClean = doc?.name?.trim()?.trimEnd(':')?.takeIf { it.isNotBlank() }
+        val rawName = docNameClean ?: if (isRemovable) volumePrefix else "Internal Storage"
 
         val (totalBytes, freeBytes) = queryCapacity(isRemovable, volumePrefix)
 
