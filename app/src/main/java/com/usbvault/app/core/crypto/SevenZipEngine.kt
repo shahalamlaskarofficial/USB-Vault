@@ -441,11 +441,13 @@ object SevenZipEngine {
                             target.parentFile?.mkdirs()
                             val fos = FileOutputStream(target)
                             activeOutStream = fos
-                            return ISequentialOutStream { data ->
-                                if (cancelFlag.get()) throw SevenZipException("Cancelled by user")
-                                fos.write(data)
-                                extractedBytes += data.size
-                                data.size
+                            return object : ISequentialOutStream {
+                                override fun write(data: ByteArray): Int {
+                                    if (cancelFlag.get()) throw SevenZipException("Cancelled by user")
+                                    fos.write(data)
+                                    extractedBytes += data.size
+                                    return data.size
+                                }
                             }
                         }
 
@@ -608,6 +610,10 @@ object SevenZipEngine {
             val bytesRead = inputStream.read(data, 0, maxRead)
             return if (bytesRead <= 0) 0 else bytesRead
         }
+
+        override fun close() {
+            runCatching { inputStream.close() }
+        }
     }
 
     private fun describeExtractResult(result: ExtractOperationResult, itemPath: String): String {
@@ -621,9 +627,17 @@ object SevenZipEngine {
     }
 
     private fun buildExtendedMessage(e: SevenZipException): String {
-        val sb = StringBuilder(e.message ?: "")
-        e.causeFirstPotential?.message?.let { sb.append(" | ").append(it) }
-        e.causeLastPotential?.message?.let { sb.append(" | ").append(it) }
+        val sb = StringBuilder()
+        var current: Throwable? = e
+        var depth = 0
+        while (current != null && depth < 5) {
+            current.message?.let {
+                if (sb.isNotEmpty()) sb.append(" | ")
+                sb.append(it)
+            }
+            current = current.cause
+            depth++
+        }
         return sb.toString()
     }
 
