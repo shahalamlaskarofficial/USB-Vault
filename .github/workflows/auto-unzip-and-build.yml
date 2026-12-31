@@ -1,5 +1,4 @@
-
-name: Auto Unzip & Build USB Vault APK
+name: Auto Unzip, Build & Release USB Vault APK
 
 on:
   push:
@@ -10,8 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  unzip-and-build:
-    name: Extract ZIP, Test & Build APKs
+  unzip-build-release:
+    name: Extract ZIP, Test, Build & Publish Release
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -91,8 +90,6 @@ jobs:
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
             if [ ! -d "$SDK_ROOT/platforms/android-35" ] || [ ! -d "$SDK_ROOT/build-tools/35.0.0" ]; then
               yes | "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-            else
-              echo "Android SDK 35 and build-tools 35.0.0 already pre-installed."
             fi
           fi
 
@@ -126,18 +123,40 @@ jobs:
           USBVAULT_KEY_PASSWORD: ${{ secrets.USBVAULT_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
-      - name: Package APKs & SHA-256 Checksums
+      - name: Prepare Release Assets & SHA-256 Checksums
         shell: bash
         run: |
-          mkdir -p build-artifacts
-          find app/build/outputs/apk -name "*.apk" -exec cp {} build-artifacts/ \;
-          cd build-artifacts
+          set -euo pipefail
+          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+
+          mkdir -p release-assets
+          cp app/build/outputs/apk/debug/app-debug.apk "release-assets/USB-Vault-${TAG}-debug.apk"
+
+          if [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "release-assets/USB-Vault-${TAG}-release.apk"
+          elif [ -f "app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "release-assets/USB-Vault-${TAG}-release-unsigned.apk"
+          fi
+
+          cd release-assets
           sha256sum *.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Upload APK Artifacts
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: usb-vault-apks-${{ github.run_number }}
-          path: build-artifacts/
+          name: usb-vault-${{ env.RELEASE_TAG }}
+          path: release-assets/
           retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: USB Vault ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            release-assets/*.apk
+            release-assets/SHA256SUMS.txt
