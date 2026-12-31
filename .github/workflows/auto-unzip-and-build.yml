@@ -1,3 +1,4 @@
+
 name: Auto Unzip & Build USB Vault APK
 
 on:
@@ -12,6 +13,7 @@ jobs:
   unzip-and-build:
     name: Extract ZIP, Test & Build APKs
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -27,7 +29,7 @@ jobs:
 
           ZIP_FILES=(*.zip)
           if [ ${#ZIP_FILES[@]} -eq 0 ]; then
-            echo "No ZIP file in root — skipping extraction and building existing project."
+            echo "No ZIP file in root — building existing project."
             exit 0
           fi
 
@@ -45,10 +47,8 @@ jobs:
             SRC_DIR="_extract_tmp"
           fi
 
-          # Never touch workflow files (prevents GITHUB_TOKEN permission rejection)
           rm -rf "$SRC_DIR/.github"
 
-          # Keep your updated root docs already committed in the repo
           for keep in README.md LICENSE SECURITY.md THIRD_PARTY_LICENSES.md .gitignore; do
             if [ -f "./$keep" ] && [ -f "$SRC_DIR/$keep" ]; then
               rm -f "$SRC_DIR/$keep"
@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           if [ ! -f "settings.gradle.kts" ]; then
-            echo "ERROR: settings.gradle.kts not found. Upload USB-Vault-Android-Project-v2.zip to repo root."
+            echo "ERROR: settings.gradle.kts not found."
             exit 1
           fi
 
@@ -81,7 +81,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Accept Android SDK Licenses & Install SDK 35
+      - name: Ensure Android SDK 35 is installed
         shell: bash
         run: |
           set +o pipefail
@@ -89,7 +89,11 @@ jobs:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+            if [ ! -d "$SDK_ROOT/platforms/android-35" ] || [ ! -d "$SDK_ROOT/build-tools/35.0.0" ]; then
+              yes | "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+            else
+              echo "Android SDK 35 and build-tools 35.0.0 already pre-installed."
+            fi
           fi
 
       - name: Set up Gradle 8.9
@@ -110,17 +114,17 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: gradle testDebugUnitTest --stacktrace
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Build Release APK
         env:
           USBVAULT_KEYSTORE_PASSWORD: ${{ secrets.USBVAULT_KEYSTORE_PASSWORD }}
           USBVAULT_KEY_ALIAS: ${{ secrets.USBVAULT_KEY_ALIAS }}
           USBVAULT_KEY_PASSWORD: ${{ secrets.USBVAULT_KEY_PASSWORD }}
-        run: gradle assembleRelease --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Package APKs & SHA-256 Checksums
         shell: bash
