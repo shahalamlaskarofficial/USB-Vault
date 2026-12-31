@@ -65,3 +65,5 @@ app/src/main/java/com/usbvault/app/
     ├── components/  # GlassCard, FloatingCapsuleNavBar, PasswordStrengthMeter, ActiveOperationOverlay
     ├── state/       # MainViewModel
     └── screens/     # Lock, Dashboard, UsbExplorer, CryptoStudio, Vaults, ActivityHistory, SecuritySettings
+
+https://github.com/shahalamlaskarofficial/USB-Vault/issues/1#issue-7403422363
