@@ -1,8 +1,7 @@
 package com.usbvault.app.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,34 +12,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EnhancedEncryption
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Usb
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.usbvault.app.core.usb.ConnectedUsbHardware
@@ -48,19 +42,20 @@ import com.usbvault.app.core.usb.MountedDrive
 import com.usbvault.app.core.util.Formatters
 import com.usbvault.app.data.local.ActivityLogEntity
 import com.usbvault.app.data.local.VaultRecordEntity
-import com.usbvault.app.ui.components.ElectricPrimaryButton
-import com.usbvault.app.ui.components.GlassCard
-import com.usbvault.app.ui.components.MetricStatTile
-import com.usbvault.app.ui.components.StatusPill
-import com.usbvault.app.ui.theme.AmberWarn
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.CrimsonDanger
-import com.usbvault.app.ui.theme.ElectricBlue
-import com.usbvault.app.ui.theme.ElectricCyan
-import com.usbvault.app.ui.theme.EmeraldSafe
-import com.usbvault.app.ui.theme.NavyDeepSurface
-import com.usbvault.app.ui.theme.SlateMuted
-import com.usbvault.app.ui.theme.SlateSecondary
+import com.usbvault.app.ui.components.HairlineDivider
+import com.usbvault.app.ui.components.PrimaryActionButton
+import com.usbvault.app.ui.components.SecondaryActionButton
+import com.usbvault.app.ui.components.SectionLabel
+import com.usbvault.app.ui.components.StatusDot
+import com.usbvault.app.ui.components.UtilitySurface
+import com.usbvault.app.ui.theme.AccentPrimary
+import com.usbvault.app.ui.theme.CarbonElevated
+import com.usbvault.app.ui.theme.InkMuted
+import com.usbvault.app.ui.theme.InkPrimary
+import com.usbvault.app.ui.theme.InkSecondary
+import com.usbvault.app.ui.theme.StatusAmber
+import com.usbvault.app.ui.theme.StatusGreen
+import com.usbvault.app.ui.theme.StatusRed
 
 @Composable
 fun DashboardScreen(
@@ -68,159 +63,72 @@ fun DashboardScreen(
     mountedDrives: List<MountedDrive>,
     vaults: List<VaultRecordEntity>,
     recentLogs: List<ActivityLogEntity>,
-    stagingBytes: Long,
-    engineVersion: String,
     onMountUsbClick: () -> Unit,
     onRefreshDrives: () -> Unit,
     onSelectDrive: (MountedDrive) -> Unit,
     onUnmountDrive: (MountedDrive) -> Unit,
-    onOpenCryptoStudio: () -> Unit,
+    onOpenEncrypt: () -> Unit,
+    onOpenDecrypt: () -> Unit,
+    onOpenVaults: () -> Unit,
     onOpenHistory: () -> Unit,
-    onScrubTemp: () -> Unit,
     onLockNow: () -> Unit
 ) {
-    val totalEncryptedBytes = vaults.sumOf { it.sizeBytes }
-    val verifiedCount = vaults.count { it.verificationStatus == "VERIFIED" }
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        // Minimal Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("USB VAULT", style = MaterialTheme.typography.headlineMedium, color = CrispWhite)
-                    Text(
-                        text = "$engineVersion • AES-256 Offline",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ElectricCyan
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IconButton(onClick = onOpenHistory) {
-                        Icon(Icons.Rounded.History, contentDescription = "History", tint = SlateSecondary)
-                    }
+                Text("USB Vault", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onRefreshDrives) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh USB", tint = SlateSecondary)
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = InkSecondary)
                     }
                     IconButton(onClick = onLockNow) {
-                        Icon(Icons.Rounded.Lock, contentDescription = "Lock Vault", tint = ElectricBlue)
+                        Icon(Icons.Rounded.Lock, contentDescription = "Lock", tint = InkPrimary)
                     }
                 }
             }
         }
 
-        // Hero Security & Hardware Status Card
-        item {
-            GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                highlightBorder = true,
-                cornerRadius = 24.dp
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        StatusPill(
-                            label = if (mountedDrives.any { it.isOnline }) "USB OTG READY" else "NO DRIVE MOUNTED",
-                            color = if (mountedDrives.any { it.isOnline }) EmeraldSafe else AmberWarn,
-                            icon = Icons.Rounded.Usb
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "Zero-Cloud USB Encryption",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = CrispWhite
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Standard AES-256 .7z containers with encrypted headers (-mhe=on). Originals are never deleted.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = SlateSecondary
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(ElectricBlue.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Shield, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(28.dp))
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ElectricPrimaryButton(
-                        text = "Mount USB Drive",
-                        icon = Icons.Rounded.Add,
-                        onClick = onMountUsbClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedButton(
-                        onClick = onOpenCryptoStudio,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.EnhancedEncryption, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Encrypt Now", color = CrispWhite, maxLines = 1)
-                    }
-                }
-            }
-        }
-
-        // Metrics Grid
+        // Primary Actions
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MetricStatTile(
-                    label = "PROTECTED VAULTS",
-                    value = vaults.size.toString(),
-                    subtitle = "$verifiedCount verified CRC-32",
-                    accent = ElectricBlue,
-                    icon = Icons.Rounded.Inventory2,
+                PrimaryActionButton(
+                    text = "Encrypt",
+                    icon = Icons.Rounded.EnhancedEncryption,
+                    onClick = onOpenEncrypt,
                     modifier = Modifier.weight(1f)
                 )
-                MetricStatTile(
-                    label = "ENCRYPTED DATA",
-                    value = Formatters.formatBytes(totalEncryptedBytes),
-                    subtitle = "${mountedDrives.count { it.isOnline }} drive(s) online",
-                    accent = ElectricCyan,
-                    icon = Icons.Rounded.VerifiedUser,
+                SecondaryActionButton(
+                    text = "Decrypt",
+                    icon = Icons.Rounded.LockOpen,
+                    onClick = onOpenDecrypt,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        // Detected USB Hardware section
-        if (connectedHardware.isNotEmpty()) {
+        // Detected Unmounted USB Hardware Notice (only shown when hardware is plugged in)
+        if (connectedHardware.isNotEmpty() && mountedDrives.none { it.isOnline && it.isRemovableUsb }) {
             item {
-                Text(
-                    text = "DETECTED USB HARDWARE (${connectedHardware.size})",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SlateSecondary
-                )
-            }
-            items(connectedHardware, key = { it.deviceId }) { hw ->
-                GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
+                UtilitySurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    elevated = true,
+                    onClick = onMountUsbClick,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -228,195 +136,206 @@ fun DashboardScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(ElectricBlue.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.Usb, contentDescription = null, tint = ElectricCyan)
-                            }
+                            Icon(Icons.Rounded.Usb, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
                             Column {
-                                Text(hw.displayName, style = MaterialTheme.typography.titleMedium, color = CrispWhite)
                                 Text(
-                                    text = "${hw.vendorIdHex} • ${hw.productIdHex}" +
-                                        (hw.volumeState?.let { " • $it" } ?: ""),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = SlateSecondary
+                                    text = connectedHardware.first().displayName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Text("USB detected — tap to grant folder access", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
                             }
                         }
-                        TextButton(onClick = onMountUsbClick) {
-                            Text("Grant SAF", color = ElectricCyan)
-                        }
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = InkMuted)
                     }
                 }
             }
         }
 
-        // Mounted Drives Manager
+        // Drives Section
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("MOUNTED USB DRIVES", style = MaterialTheme.typography.labelMedium, color = SlateSecondary)
-                TextButton(onClick = onMountUsbClick) {
-                    Text("+ Mount Drive", color = ElectricBlue)
-                }
-            }
-        }
-
-        if (mountedDrives.isEmpty()) {
-            item {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("No USB drive mounted yet", style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Plug in a USB-C / OTG flash drive or SSD, then tap 'Mount USB Drive' and select its root folder.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SlateSecondary
-                    )
-                }
-            }
-        } else {
-            items(mountedDrives, key = { it.treeUri.toString() }) { drive ->
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onSelectDrive(drive) }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(drive.displayName, style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                            Text(drive.volumeLabel, style = MaterialTheme.typography.labelMedium, color = SlateSecondary)
-                        }
-                        StatusPill(
-                            label = if (drive.isOnline) "ONLINE" else "OFFLINE",
-                            color = if (drive.isOnline) EmeraldSafe else CrimsonDanger
-                        )
-                    }
-                    if (drive.totalBytes > 0L) {
-                        Spacer(Modifier.height(10.dp))
-                        LinearProgressIndicator(
-                            progress = { drive.usedFraction },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(CircleShape),
-                            color = ElectricBlue,
-                            trackColor = NavyDeepSurface
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Used ${Formatters.formatBytes(drive.usedBytes)} of ${Formatters.formatBytes(drive.totalBytes)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SlateSecondary
-                            )
-                            Text(
-                                text = "${Formatters.formatBytes(drive.availableBytes)} free",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = ElectricCyan
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = { onUnmountDrive(drive) }) {
-                            Text("Unmount", color = SlateMuted)
-                        }
-                        TextButton(onClick = { onSelectDrive(drive) }) {
-                            Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(4.dp))
-                            Text("Open Explorer", color = ElectricCyan)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Workspace Hygiene Tile
-        item {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Column {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Staging Workspace Hygiene", style = MaterialTheme.typography.titleMedium, color = CrispWhite)
+                    SectionLabel("Drives")
+                    TextButton(onClick = onMountUsbClick, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Mount", color = InkPrimary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+
+                if (mountedDrives.isEmpty()) {
+                    UtilitySurface(modifier = Modifier.fillMaxWidth()) {
+                        Text("No USB drive mounted", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (stagingBytes == 0L) "0 B residual temporary data"
-                            else "${Formatters.formatBytes(stagingBytes)} waiting for wipe",
+                            text = "Connect a USB-C or OTG drive and mount its root folder to browse and encrypt files.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (stagingBytes == 0L) EmeraldSafe else AmberWarn
+                            color = InkSecondary
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        SecondaryActionButton(
+                            text = "Mount USB Drive",
+                            icon = Icons.Rounded.Usb,
+                            onClick = onMountUsbClick,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    OutlinedButton(onClick = onScrubTemp, shape = RoundedCornerShape(12.dp)) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Scrub Now", color = CrispWhite)
+                } else {
+                    UtilitySurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                        mountedDrives.forEachIndexed { idx, drive ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelectDrive(drive) }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.Usb, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = drive.displayName,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = InkPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            StatusDot(if (drive.isOnline) StatusGreen else StatusRed)
+                                        }
+                                        val spaceLabel = if (drive.totalBytes > 0L) {
+                                            "${Formatters.formatBytes(drive.availableBytes)} free of ${Formatters.formatBytes(drive.totalBytes)}"
+                                        } else {
+                                            if (drive.isOnline) "Ready" else "Disconnected"
+                                        }
+                                        Text(spaceLabel, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+                                    }
+                                    IconButton(
+                                        onClick = { onUnmountDrive(drive) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Unmount", tint = InkMuted, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                                if (drive.totalBytes > 0L) {
+                                    Spacer(Modifier.height(10.dp))
+                                    LinearProgressIndicator(
+                                        progress = { drive.usedFraction },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .clip(CircleShape),
+                                        color = AccentPrimary,
+                                        trackColor = CarbonElevated
+                                    )
+                                }
+                            }
+                            if (idx < mountedDrives.lastIndex) HairlineDivider()
+                        }
                     }
                 }
             }
         }
 
-        // Recent Activity Preview
+        // Vaults Compact Row
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("RECENT AUDIT EVENTS", style = MaterialTheme.typography.labelMedium, color = SlateSecondary)
-                TextButton(onClick = onOpenHistory) {
-                    Text("View All", color = ElectricBlue)
+            Column {
+                SectionLabel("Vaults")
+                UtilitySurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenVaults,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "${vaults.size} encrypted archive(s)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = InkPrimary
+                                )
+                                val totalBytes = vaults.sumOf { it.sizeBytes }
+                                Text(
+                                    text = if (vaults.isEmpty()) "No vaults indexed yet" else Formatters.formatBytes(totalBytes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = InkSecondary
+                                )
+                            }
+                        }
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = InkMuted)
+                    }
                 }
             }
         }
 
-        if (recentLogs.isEmpty()) {
+        // Minimal Recent Activity
+        if (recentLogs.isNotEmpty()) {
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("No operations recorded yet.", style = MaterialTheme.typography.bodyMedium, color = SlateMuted)
-                }
-            }
-        } else {
-            items(recentLogs.take(4), key = { it.id }) { log ->
-                GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
+                Column {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(log.title, style = MaterialTheme.typography.titleMedium, color = CrispWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(log.detail, style = MaterialTheme.typography.bodyMedium, color = SlateSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        SectionLabel("Recent")
+                        TextButton(onClick = onOpenHistory, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                            Text("See all", color = InkSecondary, style = MaterialTheme.typography.labelLarge)
                         }
-                        Spacer(Modifier.size(8.dp))
-                        StatusPill(
-                            label = log.status,
-                            color = when (log.status) {
-                                "SUCCESS" -> EmeraldSafe
-                                "WARNING", "CANCELLED" -> AmberWarn
-                                else -> CrimsonDanger
+                    }
+                    UtilitySurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                        val preview = recentLogs.take(3)
+                        preview.forEachIndexed { idx, log ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClick = onOpenHistory)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusDot(
+                                    color = when (log.status) {
+                                        "SUCCESS" -> StatusGreen
+                                        "WARNING", "CANCELLED" -> StatusAmber
+                                        else -> StatusRed
+                                    }
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = log.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = InkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = Formatters.formatTimestamp(log.timestampMs),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = InkMuted
+                                    )
+                                }
                             }
-                        )
+                            if (idx < preview.lastIndex) HairlineDivider()
+                        }
                     }
                 }
             }

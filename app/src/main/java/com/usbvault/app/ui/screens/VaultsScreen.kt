@@ -12,22 +12,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,18 +39,18 @@ import androidx.compose.ui.unit.dp
 import com.usbvault.app.core.crypto.VerificationOutcome
 import com.usbvault.app.core.util.Formatters
 import com.usbvault.app.data.local.VaultRecordEntity
-import com.usbvault.app.ui.components.GlassCard
-import com.usbvault.app.ui.components.StatusPill
+import com.usbvault.app.ui.components.HairlineDivider
+import com.usbvault.app.ui.components.StatusDot
+import com.usbvault.app.ui.components.UtilitySurface
+import com.usbvault.app.ui.components.utilityTextFieldColors
 import com.usbvault.app.ui.state.VaultInspectionResult
-import com.usbvault.app.ui.theme.AmberWarn
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.CrimsonDanger
-import com.usbvault.app.ui.theme.ElectricBlue
-import com.usbvault.app.ui.theme.ElectricCyan
-import com.usbvault.app.ui.theme.EmeraldSafe
-import com.usbvault.app.ui.theme.NavyCardSurface
-import com.usbvault.app.ui.theme.SlateMuted
-import com.usbvault.app.ui.theme.SlateSecondary
+import com.usbvault.app.ui.theme.CarbonSurface
+import com.usbvault.app.ui.theme.InkMuted
+import com.usbvault.app.ui.theme.InkPrimary
+import com.usbvault.app.ui.theme.InkSecondary
+import com.usbvault.app.ui.theme.StatusAmber
+import com.usbvault.app.ui.theme.StatusGreen
+import com.usbvault.app.ui.theme.StatusRed
 
 private enum class VaultPromptAction { VERIFY, INSPECT }
 
@@ -89,101 +84,89 @@ fun VaultsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("Encrypted Vaults", style = MaterialTheme.typography.headlineMedium, color = CrispWhite)
-                    Text("${vaults.size} indexed .7z container(s)", style = MaterialTheme.typography.labelMedium, color = ElectricCyan)
-                }
-                OutlinedButton(onClick = onScanDrive, shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text("Scan USB", color = CrispWhite)
+                Text("Vaults", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
+                TextButton(onClick = onScanDrive) {
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Scan USB", color = InkPrimary)
                 }
             }
         }
 
         if (vaults.isEmpty()) {
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), highlightBorder = true) {
-                    Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(34.dp))
-                    Spacer(Modifier.height(10.dp))
-                    Text("No .7z vaults indexed yet", style = MaterialTheme.typography.titleLarge, color = CrispWhite)
+                UtilitySurface(modifier = Modifier.fillMaxWidth()) {
+                    Text("No vaults yet", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Encrypt files from Crypto Studio or tap 'Scan USB' to index existing AES-256 .7z archives on your mounted drive.",
+                        text = "Encrypted .7z archives you create or scan on a USB drive appear here.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = SlateSecondary
+                        color = InkSecondary
                     )
                 }
             }
         } else {
             items(vaults, key = { it.id }) { vault ->
-                val statusColor = when (vault.verificationStatus) {
-                    "VERIFIED" -> EmeraldSafe
-                    "FAILED" -> CrimsonDanger
-                    else -> AmberWarn
+                val dotColor = when (vault.verificationStatus) {
+                    "VERIFIED" -> StatusGreen
+                    "FAILED" -> StatusRed
+                    else -> StatusAmber
                 }
-                GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                UtilitySurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(vault.archiveName, style = MaterialTheme.typography.titleMedium, color = CrispWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = vault.archiveName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                StatusDot(dotColor)
+                            }
                             Text(
-                                text = "${vault.driveDisplayName} • ${Formatters.formatBytes(vault.sizeBytes)} • Lv.${vault.compressionLevel}",
+                                text = "${vault.driveDisplayName} · ${Formatters.formatBytes(vault.sizeBytes)}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = SlateSecondary
+                                color = InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        StatusPill(vault.verificationStatus, statusColor)
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (vault.headerEncrypted) StatusPill("Header Enc (-mhe)", ElectricBlue)
-                        if (vault.hasRecoveryKey) StatusPill("Recovery Key", EmeraldSafe, Icons.Rounded.VpnKey)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "SHA-256: ${Formatters.formatShortHash(vault.sha256)} • Created ${Formatters.formatTimestamp(vault.createdAtMs)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SlateMuted
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            TextButton(onClick = { onOpenDecrypt(vault) }) {
-                                Icon(Icons.Rounded.LockOpen, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.size(4.dp))
-                                Text("Decrypt", color = ElectricCyan)
-                            }
-                            TextButton(onClick = {
-                                promptVault = vault
-                                promptAction = VaultPromptAction.VERIFY
-                                promptPassword = ""
-                            }) {
-                                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = EmeraldSafe, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.size(4.dp))
-                                Text("Verify", color = EmeraldSafe)
-                            }
-                            TextButton(onClick = {
-                                promptVault = vault
-                                promptAction = VaultPromptAction.INSPECT
-                                promptPassword = ""
-                            }) {
-                                Icon(Icons.Rounded.Visibility, contentDescription = null, tint = SlateSecondary, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.size(4.dp))
-                                Text("Inspect", color = SlateSecondary)
-                            }
+                        IconButton(onClick = { onRemoveRecord(vault.id) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove from list", tint = InkMuted, modifier = Modifier.size(18.dp))
                         }
-                        IconButton(onClick = { onRemoveRecord(vault.id) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Unregister", tint = SlateMuted, modifier = Modifier.size(18.dp))
+                    }
+                    HairlineDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        TextButton(onClick = { onOpenDecrypt(vault) }) {
+                            Text("Decrypt", color = InkPrimary)
+                        }
+                        TextButton(onClick = {
+                            promptVault = vault
+                            promptAction = VaultPromptAction.VERIFY
+                            promptPassword = ""
+                        }) {
+                            Text("Verify", color = InkSecondary)
+                        }
+                        TextButton(onClick = {
+                            promptVault = vault
+                            promptAction = VaultPromptAction.INSPECT
+                            promptPassword = ""
+                        }) {
+                            Text("Contents", color = InkSecondary)
                         }
                     }
                 }
@@ -191,36 +174,25 @@ fun VaultsScreen(
         }
     }
 
-    // Password prompt for Verify / Inspect
     promptVault?.let { vault ->
         AlertDialog(
             onDismissRequest = { promptVault = null },
-            containerColor = NavyCardSurface,
+            containerColor = CarbonSurface,
             title = {
                 Text(
-                    text = if (promptAction == VaultPromptAction.VERIFY) "Verify ${vault.archiveName}" else "Inspect ${vault.archiveName}",
-                    color = CrispWhite
+                    text = if (promptAction == VaultPromptAction.VERIFY) "Verify archive" else "View contents",
+                    color = InkPrimary
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = if (promptAction == VaultPromptAction.VERIFY) {
-                            "Decrypts in RAM only (zero disk writes) and checks every entry CRC-32 checksum."
-                        } else {
-                            "Decrypts encrypted 7z archive headers in RAM to preview contained paths and sizes."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SlateSecondary
-                    )
-                    OutlinedTextField(
-                        value = promptPassword,
-                        onValueChange = { promptPassword = it },
-                        label = { Text("Archive Password") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation()
-                    )
-                }
+                OutlinedTextField(
+                    value = promptPassword,
+                    onValueChange = { promptPassword = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = utilityTextFieldColors()
+                )
             },
             confirmButton = {
                 TextButton(
@@ -236,79 +208,73 @@ fun VaultsScreen(
                             onInspectVault(Uri.parse(target.archiveUri), target.archiveName, chars)
                         }
                     }
-                ) { Text("Continue", color = ElectricCyan) }
+                ) { Text("Continue", color = InkPrimary) }
             },
             dismissButton = {
-                TextButton(onClick = { promptVault = null }) { Text("Cancel", color = SlateSecondary) }
+                TextButton(onClick = { promptVault = null }) { Text("Cancel", color = InkSecondary) }
             }
         )
     }
 
-    // Verification Result Dialog
     verificationResult?.let { (name, outcome) ->
         AlertDialog(
             onDismissRequest = onDismissVerification,
-            containerColor = NavyCardSurface,
+            containerColor = CarbonSurface,
             title = {
                 Text(
-                    text = if (outcome.valid) "Archive Integrity Verified" else "Verification Failed",
-                    color = if (outcome.valid) EmeraldSafe else CrimsonDanger
+                    text = if (outcome.valid) "Archive Verified" else "Verification Failed",
+                    color = if (outcome.valid) StatusGreen else StatusRed
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(name, style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                    if (outcome.valid) {
-                        Text(
-                            text = "All ${outcome.entriesChecked} entry CRC-32 checksums passed AES-256 verification in ${Formatters.formatDuration(outcome.durationMs)}.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = SlateSecondary
-                        )
-                    } else {
-                        Text(
-                            text = outcome.errorSummary ?: "Incorrect password or corrupted archive stream.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = CrimsonDanger
-                        )
-                    }
-                    Text("SHA-256: ${Formatters.formatShortHash(outcome.archiveSha256)}", style = MaterialTheme.typography.labelMedium, color = ElectricCyan)
+                    Text(name, style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                    Text(
+                        text = if (outcome.valid) {
+                            "${outcome.entriesChecked} entry checksum(s) passed."
+                        } else {
+                            outcome.errorSummary ?: "Wrong password or damaged archive."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkSecondary
+                    )
+                    Text("SHA-256: ${Formatters.formatShortHash(outcome.archiveSha256)}", style = MaterialTheme.typography.labelMedium, color = InkMuted)
                 }
             },
             confirmButton = {
-                TextButton(onClick = onDismissVerification) { Text("OK", color = ElectricCyan) }
+                TextButton(onClick = onDismissVerification) { Text("Done", color = InkPrimary) }
             }
         )
     }
 
-    // Inspection Entries Dialog
     inspectionResult?.let { insp ->
         AlertDialog(
             onDismissRequest = onDismissInspection,
-            containerColor = NavyCardSurface,
-            title = { Text("Contents: ${insp.archiveName}", color = CrispWhite) },
+            containerColor = CarbonSurface,
+            title = { Text(insp.archiveName, color = InkPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatusPill(
-                        label = if (insp.probe.headersEncrypted) "Headers Encrypted (-mhe=on)" else "Headers Unencrypted",
-                        color = if (insp.probe.headersEncrypted) EmeraldSafe else AmberWarn
+                    Text(
+                        text = "${insp.entries.size} item(s) · ${if (insp.probe.headersEncrypted) "Headers encrypted" else "Headers visible"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = InkSecondary
                     )
-                    Text("${insp.entries.size} entries found:", style = MaterialTheme.typography.labelMedium, color = SlateSecondary)
                     insp.entries.take(15).forEach { e ->
                         Text(
-                            text = (if (e.isDirectory) "[DIR] " else "") + "${e.path} (${Formatters.formatBytes(e.sizeBytes)})",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = CrispWhite,
+                            text = "${e.path} (${Formatters.formatBytes(e.sizeBytes)})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     if (insp.entries.size > 15) {
-                        Text("...and ${insp.entries.size - 15} more entries", style = MaterialTheme.typography.labelMedium, color = SlateMuted)
+                        Text("+${insp.entries.size - 15} more", style = MaterialTheme.typography.labelMedium, color = InkMuted)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = onDismissInspection) { Text("Close", color = ElectricCyan) }
+                TextButton(onClick = onDismissInspection) { Text("Close", color = InkPrimary) }
             }
         )
     }

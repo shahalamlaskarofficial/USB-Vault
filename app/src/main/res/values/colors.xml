@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="navy_obsidian">#060B18</color>
-    <color name="navy_elevated">#0D1629</color>
-    <color name="electric_blue">#2E8BFF</color>
-    <color name="electric_cyan">#38BDF8</color>
-    <color name="crisp_white">#F8FAFC</color>
+    <color name="obsidian_bg">#0B0C0E</color>
+    <color name="carbon_surface">#141619</color>
+    <color name="crisp_white">#F5F7FA</color>
+    <color name="steel_muted">#8E97A4</color>
 </resources>

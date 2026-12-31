@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,15 +21,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,30 +36,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.usbvault.app.core.crypto.PasswordStrengthAnalyzer
 import com.usbvault.app.core.util.Formatters
-import com.usbvault.app.ui.components.ElectricPrimaryButton
-import com.usbvault.app.ui.components.GlassCard
 import com.usbvault.app.ui.components.PasswordStrengthMeter
-import com.usbvault.app.ui.components.StatusPill
+import com.usbvault.app.ui.components.PrimaryActionButton
+import com.usbvault.app.ui.components.SecondaryActionButton
+import com.usbvault.app.ui.components.UtilitySurface
 import com.usbvault.app.ui.components.VaultBackdrop
+import com.usbvault.app.ui.components.utilityTextFieldColors
 import com.usbvault.app.ui.state.LockScreenState
-import com.usbvault.app.ui.theme.AmberWarn
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.CrimsonDanger
-import com.usbvault.app.ui.theme.ElectricBlue
-import com.usbvault.app.ui.theme.ElectricCyan
-import com.usbvault.app.ui.theme.EmeraldSafe
-import com.usbvault.app.ui.theme.NavyGlassBorder
-import com.usbvault.app.ui.theme.SlateMuted
-import com.usbvault.app.ui.theme.SlateSecondary
+import com.usbvault.app.ui.theme.CarbonSurface
+import com.usbvault.app.ui.theme.HairlineBorder
+import com.usbvault.app.ui.theme.InkPrimary
+import com.usbvault.app.ui.theme.InkSecondary
+import com.usbvault.app.ui.theme.StatusAmber
+import com.usbvault.app.ui.theme.StatusRed
 
 @Composable
 fun LockScreen(
@@ -90,87 +80,49 @@ fun LockScreen(
                 .statusBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 28.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(84.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(ElectricBlue.copy(alpha = 0.32f), Color(0xFF0A142B))
-                        )
-                    )
-                    .border(1.5.dp, ElectricBlue.copy(alpha = 0.7f), CircleShape),
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(CarbonSurface)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Shield,
+                    imageVector = Icons.Rounded.Lock,
                     contentDescription = null,
-                    tint = ElectricCyan,
-                    modifier = Modifier.size(42.dp)
+                    tint = InkPrimary,
+                    modifier = Modifier.size(26.dp)
                 )
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "USB VAULT",
+                text = "USB Vault",
                 style = MaterialTheme.typography.displaySmall,
-                color = CrispWhite
+                color = InkPrimary
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (state.isConfigured) {
-                    "Offline AES-256 7-Zip Hardware Storage Protection"
-                } else {
-                    "Create your Master Vault Passphrase to protect app access"
-                },
+                text = if (state.isConfigured) "Enter master password" else "Create a master password",
                 style = MaterialTheme.typography.bodyMedium,
-                color = SlateSecondary,
-                textAlign = TextAlign.Center
+                color = InkSecondary
             )
 
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusPill("100% Offline", EmeraldSafe)
-                StatusPill("PBKDF2 210k", ElectricCyan)
-                StatusPill("No Cloud", ElectricBlue)
-            }
+            Spacer(Modifier.height(28.dp))
 
-            Spacer(Modifier.height(24.dp))
-
-            GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                highlightBorder = true,
-                cornerRadius = 24.dp
-            ) {
-                Text(
-                    text = if (state.isConfigured) "Unlock Workspace" else "Initialize Master Lock",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = CrispWhite
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (state.isConfigured) {
-                        "Verified locally via Android Keystore hardware-wrapped verifier."
-                    } else {
-                        "Never stored in plaintext. Protects app entry, logs, and USB workspace."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SlateSecondary
-                )
-
-                Spacer(Modifier.height(16.dp))
-
+            UtilitySurface(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = passphrase,
                     onValueChange = { passphrase = it },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !lockedOut,
-                    label = { Text(if (state.isConfigured) "Master Passphrase" else "New Master Passphrase") },
+                    label = { Text(if (state.isConfigured) "Password" else "Master password") },
                     singleLine = true,
                     visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
@@ -178,7 +130,7 @@ fun LockScreen(
                             Icon(
                                 imageVector = if (showSecret) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                 contentDescription = "Toggle visibility",
-                                tint = SlateSecondary
+                                tint = InkSecondary
                             )
                         }
                     },
@@ -194,15 +146,8 @@ fun LockScreen(
                             }
                         }
                     ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = ElectricBlue,
-                        unfocusedBorderColor = NavyGlassBorder,
-                        focusedTextColor = CrispWhite,
-                        unfocusedTextColor = CrispWhite,
-                        focusedLabelColor = ElectricCyan,
-                        unfocusedLabelColor = SlateSecondary
-                    ),
-                    shape = RoundedCornerShape(14.dp)
+                    colors = utilityTextFieldColors(),
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 if (!state.isConfigured) {
@@ -213,39 +158,32 @@ fun LockScreen(
                         value = confirmPassphrase,
                         onValueChange = { confirmPassphrase = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Confirm Master Passphrase") },
+                        label = { Text("Confirm password") },
                         singleLine = true,
                         visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ElectricBlue,
-                            unfocusedBorderColor = NavyGlassBorder,
-                            focusedTextColor = CrispWhite,
-                            unfocusedTextColor = CrispWhite,
-                            focusedLabelColor = ElectricCyan,
-                            unfocusedLabelColor = SlateSecondary
-                        ),
-                        shape = RoundedCornerShape(14.dp)
+                        colors = utilityTextFieldColors(),
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
 
                 if (lockedOut) {
-                    Spacer(Modifier.height(12.dp))
-                    StatusPill(
-                        label = "Brute-force cooldown: ${Formatters.formatDuration(state.lockoutRemainingMs)}",
-                        color = AmberWarn
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Try again in ${Formatters.formatDuration(state.lockoutRemainingMs)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StatusAmber
                     )
                 }
 
                 state.errorMessage?.let { err ->
                     Spacer(Modifier.height(10.dp))
-                    Text(text = err, style = MaterialTheme.typography.bodyMedium, color = CrimsonDanger)
+                    Text(text = err, style = MaterialTheme.typography.bodyMedium, color = StatusRed)
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
 
-                ElectricPrimaryButton(
-                    text = if (state.isConfigured) "Unlock USB Vault" else "Create Master Lock",
-                    icon = Icons.Rounded.Lock,
+                PrimaryActionButton(
+                    text = if (state.isConfigured) "Unlock" else "Continue",
                     enabled = !lockedOut && passphrase.isNotEmpty() && (state.isConfigured || confirmPassphrase.isNotEmpty()),
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
@@ -265,32 +203,14 @@ fun LockScreen(
 
                 if (state.isConfigured && biometricAllowed && !lockedOut) {
                     Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
+                    SecondaryActionButton(
+                        text = "Unlock with Biometrics",
+                        icon = Icons.Rounded.Fingerprint,
                         onClick = onBiometricUnlock,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Fingerprint,
-                            contentDescription = null,
-                            tint = ElectricCyan,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Text("Unlock with Biometrics", color = CrispWhite)
-                    }
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
-
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = "Standard .7z AES-256 archives remain independently decryptable on Windows, Linux, and macOS with 7-Zip.",
-                style = MaterialTheme.typography.labelMedium,
-                color = SlateMuted,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }

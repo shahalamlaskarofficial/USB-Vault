@@ -24,37 +24,38 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.usbvault.app.core.crypto.PasswordAssessment
 import com.usbvault.app.core.crypto.StrengthTier
-import com.usbvault.app.ui.theme.AmberWarn
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.CrimsonDanger
-import com.usbvault.app.ui.theme.ElectricBlue
-import com.usbvault.app.ui.theme.ElectricBlueBright
-import com.usbvault.app.ui.theme.ElectricCyan
-import com.usbvault.app.ui.theme.EmeraldSafe
-import com.usbvault.app.ui.theme.NavyCardSurface
-import com.usbvault.app.ui.theme.NavyDeepSurface
-import com.usbvault.app.ui.theme.NavyGlassBorder
-import com.usbvault.app.ui.theme.NavyObsidian
-import com.usbvault.app.ui.theme.SlateMuted
-import com.usbvault.app.ui.theme.SlateSecondary
+import com.usbvault.app.ui.theme.AccentOnPrimary
+import com.usbvault.app.ui.theme.AccentPrimary
+import com.usbvault.app.ui.theme.CarbonElevated
+import com.usbvault.app.ui.theme.CarbonSurface
+import com.usbvault.app.ui.theme.HairlineBorder
+import com.usbvault.app.ui.theme.InkMuted
+import com.usbvault.app.ui.theme.InkPrimary
+import com.usbvault.app.ui.theme.InkSecondary
+import com.usbvault.app.ui.theme.ObsidianBg
+import com.usbvault.app.ui.theme.StatusAmber
+import com.usbvault.app.ui.theme.StatusGreen
+import com.usbvault.app.ui.theme.StatusRed
+import com.usbvault.app.ui.theme.SubtleDivider
 
 @Composable
 fun VaultBackdrop(
@@ -64,47 +65,27 @@ fun VaultBackdrop(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF09142B),
-                        NavyObsidian,
-                        Color(0xFF050914)
-                    )
-                )
-            )
+            .background(ObsidianBg)
     ) {
         content()
     }
 }
 
 @Composable
-fun GlassCard(
+fun UtilitySurface(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 20.dp,
-    highlightBorder: Boolean = false,
+    cornerRadius: Dp = 16.dp,
+    elevated: Boolean = false,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val borderBrush = if (highlightBorder) {
-        Brush.linearGradient(listOf(ElectricBlue.copy(alpha = 0.85f), ElectricCyan.copy(alpha = 0.45f)))
-    } else {
-        Brush.linearGradient(listOf(NavyGlassBorder, Color(0x18FFFFFF)))
-    }
-    val fillBrush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xD9122140),
-            Color(0xCC0B152B)
-        )
-    )
-
     Column(
         modifier = modifier
             .clip(shape)
-            .background(fillBrush)
-            .border(width = 1.dp, brush = borderBrush, shape = shape)
+            .background(if (elevated) CarbonElevated else CarbonSurface)
+            .border(1.dp, HairlineBorder, shape)
             .let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(contentPadding),
         content = content
@@ -112,46 +93,39 @@ fun GlassCard(
 }
 
 @Composable
-fun StatusPill(
-    label: String,
-    color: Color,
-    icon: ImageVector? = null,
+fun SectionLabel(
+    text: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        color = color.copy(alpha = 0.14f),
-        shape = CircleShape,
-        border = BorderStroke(1.dp, color.copy(alpha = 0.45f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(13.dp))
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = InkMuted,
+        modifier = modifier.padding(start = 4.dp, bottom = 6.dp)
+    )
 }
 
 @Composable
-fun ElectricPrimaryButton(
+fun HairlineDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(modifier = modifier, thickness = 1.dp, color = SubtleDivider)
+}
+
+@Composable
+fun StatusDot(
+    color: Color,
+    size: Dp = 7.dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(color)
+    )
+}
+
+@Composable
+fun PrimaryActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -161,13 +135,13 @@ fun ElectricPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(50.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = ElectricBlue,
-            contentColor = CrispWhite,
-            disabledContainerColor = NavyCardSurface,
-            disabledContentColor = SlateMuted
+            containerColor = AccentPrimary,
+            contentColor = AccentOnPrimary,
+            disabledContainerColor = CarbonElevated,
+            disabledContentColor = InkMuted
         )
     ) {
         if (icon != null) {
@@ -179,57 +153,45 @@ fun ElectricPrimaryButton(
 }
 
 @Composable
-fun MetricStatTile(
-    label: String,
-    value: String,
-    subtitle: String,
-    accent: Color = ElectricBlue,
-    icon: ImageVector,
-    modifier: Modifier = Modifier
+fun SecondaryActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true
 ) {
-    GlassCard(
-        modifier = modifier,
-        cornerRadius = 18.dp,
-        contentPadding = PaddingValues(14.dp)
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, HairlineBorder),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = CarbonSurface,
+            contentColor = InkPrimary,
+            disabledContentColor = InkMuted
+        )
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = SlateSecondary
-            )
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-            }
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineMedium,
-            color = CrispWhite,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = SlateMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Text(text = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
     }
 }
+
+@Composable
+fun utilityTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = InkPrimary,
+    unfocusedBorderColor = HairlineBorder,
+    focusedTextColor = InkPrimary,
+    unfocusedTextColor = InkPrimary,
+    focusedLabelColor = InkPrimary,
+    unfocusedLabelColor = InkSecondary,
+    cursorColor = InkPrimary,
+    focusedContainerColor = CarbonElevated,
+    unfocusedContainerColor = CarbonElevated
+)
 
 @Composable
 fun PasswordStrengthMeter(
@@ -237,15 +199,15 @@ fun PasswordStrengthMeter(
     modifier: Modifier = Modifier
 ) {
     val targetColor = when (assessment.tier) {
-        StrengthTier.EMPTY -> SlateMuted
-        StrengthTier.CRITICAL -> CrimsonDanger
-        StrengthTier.WEAK -> Color(0xFFF97316)
-        StrengthTier.MODERATE -> AmberWarn
-        StrengthTier.STRONG -> ElectricBlueBright
-        StrengthTier.FORTRESS -> EmeraldSafe
+        StrengthTier.EMPTY -> InkMuted
+        StrengthTier.CRITICAL -> StatusRed
+        StrengthTier.WEAK -> StatusAmber
+        StrengthTier.MODERATE -> StatusAmber
+        StrengthTier.STRONG -> StatusGreen
+        StrengthTier.FORTRESS -> StatusGreen
     }
-    val barColor by animateColorAsState(targetColor, tween(250), label = "strengthColor")
-    val barProgress by animateFloatAsState(assessment.tier.score, tween(300), label = "strengthFill")
+    val barColor by animateColorAsState(targetColor, tween(200), label = "strengthColor")
+    val barProgress by animateFloatAsState(assessment.tier.score, tween(250), label = "strengthFill")
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -254,38 +216,32 @@ fun PasswordStrengthMeter(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "${assessment.tier.label} • ${assessment.entropyBits.toInt()} bits",
-                style = MaterialTheme.typography.labelLarge,
+                text = assessment.tier.label,
+                style = MaterialTheme.typography.labelMedium,
                 color = barColor
             )
-            Text(
-                text = "Offline 7z: ${assessment.crackTimeEstimate}",
-                style = MaterialTheme.typography.labelMedium,
-                color = SlateSecondary
-            )
+            if (assessment.length > 0) {
+                Text(
+                    text = "${assessment.length} chars",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = InkMuted
+                )
+            }
         }
         Spacer(Modifier.height(6.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
+                .height(3.dp)
                 .clip(CircleShape)
-                .background(NavyDeepSurface)
+                .background(CarbonElevated)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(barProgress.coerceIn(0f, 1f))
-                    .height(6.dp)
+                    .height(3.dp)
                     .clip(CircleShape)
                     .background(barColor)
-            )
-        }
-        if (assessment.warnings.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = assessment.warnings.first(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = SlateSecondary
             )
         }
     }

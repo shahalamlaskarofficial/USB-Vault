@@ -13,16 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,12 +27,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.usbvault.app.core.util.Formatters
 import com.usbvault.app.data.repository.ActiveOperationState
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.CrimsonDanger
-import com.usbvault.app.ui.theme.ElectricBlue
-import com.usbvault.app.ui.theme.ElectricCyan
-import com.usbvault.app.ui.theme.NavyDeepSurface
-import com.usbvault.app.ui.theme.SlateSecondary
+import com.usbvault.app.ui.theme.AccentPrimary
+import com.usbvault.app.ui.theme.CarbonElevated
+import com.usbvault.app.ui.theme.InkMuted
+import com.usbvault.app.ui.theme.InkPrimary
+import com.usbvault.app.ui.theme.InkSecondary
+import com.usbvault.app.ui.theme.StatusRed
 
 @Composable
 fun ActiveOperationOverlay(
@@ -53,38 +48,25 @@ fun ActiveOperationOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xC9040812))
-                .padding(22.dp),
+                .background(Color(0xC807080A))
+                .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            GlassCard(
+            UtilitySurface(
                 modifier = Modifier.fillMaxWidth(),
-                highlightBorder = true,
-                cornerRadius = 24.dp
+                cornerRadius = 18.dp
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(ElectricBlue.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = ElectricCyan)
-                    }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = op.kind.label,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = CrispWhite
-                        )
+                        Text(op.kind.label, style = MaterialTheme.typography.titleMedium, color = InkPrimary)
                         Text(
                             text = op.title,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = SlateSecondary,
+                            color = InkSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -92,70 +74,57 @@ fun ActiveOperationOverlay(
                     Text(
                         text = "${(op.progress * 100).toInt()}%",
                         style = MaterialTheme.typography.titleLarge,
-                        color = ElectricCyan
+                        color = InkPrimary
                     )
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
 
                 LinearProgressIndicator(
                     progress = { op.progress.coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(6.dp)),
-                    color = ElectricBlue,
-                    trackColor = NavyDeepSurface
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    color = AccentPrimary,
+                    trackColor = CarbonElevated
                 )
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
 
                 Text(
-                    text = op.stageLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = CrispWhite
+                    text = op.currentFile.ifBlank { op.stageLabel },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                if (op.currentFile.isNotBlank()) {
-                    Text(
-                        text = op.currentFile,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SlateSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Throughput: ${Formatters.formatSpeed(op.speedBytesPerSec)}",
+                        text = Formatters.formatSpeed(op.speedBytesPerSec),
                         style = MaterialTheme.typography.labelMedium,
-                        color = SlateSecondary
+                        color = InkMuted
                     )
-                    val byteSummary = if (op.totalBytes > 0L) {
-                        "${Formatters.formatBytes(op.processedBytes)} / ${Formatters.formatBytes(op.totalBytes)}"
-                    } else {
-                        "${op.itemsCompleted}/${op.totalItems} items"
+                    if (op.totalBytes > 0L) {
+                        Text(
+                            text = "${Formatters.formatBytes(op.processedBytes)} / ${Formatters.formatBytes(op.totalBytes)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = InkMuted
+                        )
                     }
-                    Text(
-                        text = byteSummary,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SlateSecondary
-                    )
                 }
 
-                Spacer(Modifier.height(16.dp))
-
-                OutlinedButton(
-                    onClick = onCancel,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Cancel & Wipe Temp Workspace", color = CrimsonDanger)
+                Spacer(Modifier.height(12.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onCancel) {
+                        Text("Cancel", color = StatusRed)
+                    }
                 }
             }
         }

@@ -5,24 +5,24 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 private val UsbVaultColorScheme = darkColorScheme(
-    primary = ElectricBlue,
-    onPrimary = CrispWhite,
-    primaryContainer = NavyCardSurface,
-    onPrimaryContainer = ElectricBlueBright,
-    secondary = ElectricCyan,
-    onSecondary = NavyObsidian,
-    secondaryContainer = NavyDeepSurface,
-    onSecondaryContainer = CrispWhite,
-    background = NavyObsidian,
-    onBackground = CrispWhite,
-    surface = NavyDeepSurface,
-    onSurface = CrispWhite,
-    surfaceVariant = NavyCardSurface,
-    onSurfaceVariant = SlateSecondary,
-    outline = NavyGlassBorder,
-    outlineVariant = NavyDivider,
-    error = CrimsonDanger,
-    onError = CrispWhite
+    primary = AccentPrimary,
+    onPrimary = AccentOnPrimary,
+    primaryContainer = CarbonElevated,
+    onPrimaryContainer = InkPrimary,
+    secondary = SteelAccent,
+    onSecondary = ObsidianBg,
+    secondaryContainer = CarbonSurface,
+    onSecondaryContainer = InkPrimary,
+    background = ObsidianBg,
+    onBackground = InkPrimary,
+    surface = CarbonSurface,
+    onSurface = InkPrimary,
+    surfaceVariant = CarbonElevated,
+    onSurfaceVariant = InkSecondary,
+    outline = HairlineBorder,
+    outlineVariant = SubtleDivider,
+    error = StatusRed,
+    onError = InkPrimary
 )
 
 @Composable

@@ -37,8 +37,8 @@ import com.usbvault.app.ui.screens.SecuritySettingsScreen
 import com.usbvault.app.ui.screens.UsbExplorerScreen
 import com.usbvault.app.ui.screens.VaultsScreen
 import com.usbvault.app.ui.state.MainViewModel
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.NavyCardSurface
+import com.usbvault.app.ui.theme.CarbonElevated
+import com.usbvault.app.ui.theme.InkPrimary
 
 private const val ROUTE_HISTORY = "history"
 
@@ -79,7 +79,6 @@ fun UsbVaultNavApp(
 
     var openCryptoInDecryptMode by remember { mutableStateOf(false) }
 
-    // SAF ActivityResultLaunchers
     val mountTreeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { viewModel.mountUsbTree(it) }
     }
@@ -105,7 +104,6 @@ fun UsbVaultNavApp(
         uri?.let { viewModel.setRecoveryEnvelope(it) }
     }
 
-    // Collect reactive state
     val connectedHardware by viewModel.connectedHardware.collectAsState()
     val mountedDrives by viewModel.mountedDrives.collectAsState()
     val activeDrive by viewModel.activeDrive.collectAsState()
@@ -149,8 +147,8 @@ fun UsbVaultNavApp(
                 ) { data ->
                     Snackbar(
                         snackbarData = data,
-                        containerColor = NavyCardSurface,
-                        contentColor = CrispWhite
+                        containerColor = CarbonElevated,
+                        contentColor = InkPrimary
                     )
                 }
             }
@@ -166,8 +164,6 @@ fun UsbVaultNavApp(
                             mountedDrives = mountedDrives,
                             vaults = vaults,
                             recentLogs = logs,
-                            stagingBytes = stagingBytes,
-                            engineVersion = viewModel.engineVersionLabel,
                             onMountUsbClick = { mountTreeLauncher.launch(null) },
                             onRefreshDrives = { viewModel.refreshUsbAndDrives() },
                             onSelectDrive = { drive ->
@@ -175,12 +171,16 @@ fun UsbVaultNavApp(
                                 navigateTab(VaultDestination.EXPLORER)
                             },
                             onUnmountDrive = { viewModel.unmountDrive(it) },
-                            onOpenCryptoStudio = {
+                            onOpenEncrypt = {
                                 openCryptoInDecryptMode = false
                                 navigateTab(VaultDestination.CRYPTO)
                             },
+                            onOpenDecrypt = {
+                                openCryptoInDecryptMode = true
+                                navigateTab(VaultDestination.CRYPTO)
+                            },
+                            onOpenVaults = { navigateTab(VaultDestination.VAULTS) },
                             onOpenHistory = { navController.navigate(ROUTE_HISTORY) },
-                            onScrubTemp = { viewModel.scrubTempWorkspaceNow() },
                             onLockNow = { viewModel.lockVaultNow("Manual lock") }
                         )
                     }

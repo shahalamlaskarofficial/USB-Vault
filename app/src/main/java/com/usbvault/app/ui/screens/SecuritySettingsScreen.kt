@@ -1,5 +1,6 @@
 package com.usbvault.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,21 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -40,15 +35,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.usbvault.app.core.util.Formatters
 import com.usbvault.app.data.local.SecuritySettingsState
-import com.usbvault.app.ui.components.GlassCard
-import com.usbvault.app.ui.components.StatusPill
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.ElectricBlue
-import com.usbvault.app.ui.theme.ElectricCyan
-import com.usbvault.app.ui.theme.EmeraldSafe
-import com.usbvault.app.ui.theme.NavyCardSurface
-import com.usbvault.app.ui.theme.SlateMuted
-import com.usbvault.app.ui.theme.SlateSecondary
+import com.usbvault.app.ui.components.HairlineDivider
+import com.usbvault.app.ui.components.SectionLabel
+import com.usbvault.app.ui.components.UtilitySurface
+import com.usbvault.app.ui.components.utilityTextFieldColors
+import com.usbvault.app.ui.theme.CarbonSurface
+import com.usbvault.app.ui.theme.InkMuted
+import com.usbvault.app.ui.theme.InkPrimary
+import com.usbvault.app.ui.theme.InkSecondary
 
 @Composable
 fun SecuritySettingsScreen(
@@ -67,6 +61,7 @@ fun SecuritySettingsScreen(
     onLockNow: () -> Unit
 ) {
     var showChangePassDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
     var currentPass by remember { mutableStateOf("") }
     var nextPass by remember { mutableStateOf("") }
     var changeFeedback by remember { mutableStateOf<String?>(null) }
@@ -76,141 +71,87 @@ fun SecuritySettingsScreen(
             .fillMaxSize()
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Text("Security & Vault Controls", style = MaterialTheme.typography.headlineMedium, color = CrispWhite)
-            Text("Practical offline hardening • Zero telemetry", style = MaterialTheme.typography.labelMedium, color = ElectricCyan)
+            Text("Settings", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
         }
 
-        // Auto-Lock Policy
+        // Lock Group
         item {
-            GlassCard(modifier = Modifier.fillMaxWidth(), highlightBorder = true) {
-                Text("Automatic Vault Locking", style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(60 to "1 min", 180 to "3 min", 300 to "5 min", 900 to "15 min").forEach { (sec, label) ->
-                        FilterChip(
-                            selected = settings.autoLockTimeoutSeconds == sec,
-                            onClick = { onTimeoutChange(sec) },
-                            label = { Text(label) }
-                        )
+            Column {
+                SectionLabel("Lock")
+                UtilitySurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Auto-lock timeout", style = MaterialTheme.typography.bodyLarge, color = InkPrimary)
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(60 to "1 min", 180 to "3 min", 300 to "5 min", 900 to "15 min").forEach { (sec, label) ->
+                                FilterChip(
+                                    selected = settings.autoLockTimeoutSeconds == sec,
+                                    onClick = { onTimeoutChange(sec) },
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-                SettingToggle("Lock When Backgrounded", "Immediately lock app when switching away", settings.lockOnBackground, onLockOnBackgroundChange)
-                SettingToggle("Lock on USB Detach", "Lock workspace and scrub staging when drive unplugs", settings.lockOnUsbDetach, onLockOnUsbDetachChange)
-                SettingToggle("Biometric Unlock", "Allow fingerprint / device biometric after Master setup", settings.biometricEnabled, onBiometricChange)
-            }
-        }
-
-        // Anti-Exposure Controls
-        item {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Data Exposure Protection", style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                Spacer(Modifier.height(6.dp))
-                SettingToggle("Block Screenshots & Recents Preview", "Enforces Android FLAG_SECURE on all screens", settings.screenshotBlocking, onScreenshotBlockingChange)
-                Spacer(Modifier.height(8.dp))
-                Text("Auto-Clear Sensitive Clipboard", style = MaterialTheme.typography.bodyMedium, color = SlateSecondary)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(15, 30, 60).forEach { sec ->
-                        FilterChip(
-                            selected = settings.clipboardClearSeconds == sec,
-                            onClick = { onClipboardTimeoutChange(sec) },
-                            label = { Text("${sec}s") }
-                        )
+                    HairlineDivider()
+                    SettingSwitchRow("Lock in background", settings.lockOnBackground, onLockOnBackgroundChange)
+                    HairlineDivider()
+                    SettingSwitchRow("Lock on USB unplug", settings.lockOnUsbDetach, onLockOnUsbDetachChange)
+                    HairlineDivider()
+                    SettingSwitchRow("Biometric unlock", settings.biometricEnabled, onBiometricChange)
+                    HairlineDivider()
+                    SettingNavRow("Change master password", null) {
+                        changeFeedback = null
+                        showChangePassDialog = true
                     }
+                    HairlineDivider()
+                    SettingNavRow("Lock now", null, onClick = onLockNow)
                 }
             }
         }
 
-        // Master Key & Hygiene Actions
+        // Privacy Group
         item {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Key Management & Maintenance", style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            changeFeedback = null
-                            showChangePassDialog = true
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.Key, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Change Master", color = CrispWhite, maxLines = 1)
+            Column {
+                SectionLabel("Privacy")
+                UtilitySurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                    SettingSwitchRow("Block screenshots", settings.screenshotBlocking, onScreenshotBlockingChange)
+                    HairlineDivider()
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Clear clipboard after", style = MaterialTheme.typography.bodyLarge, color = InkPrimary)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(15, 30, 60).forEach { sec ->
+                                FilterChip(
+                                    selected = settings.clipboardClearSeconds == sec,
+                                    onClick = { onClipboardTimeoutChange(sec) },
+                                    label = { Text("${sec}s") }
+                                )
+                            }
+                        }
                     }
-                    OutlinedButton(
-                        onClick = onLockNow,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = ElectricBlue, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Lock Now", color = CrispWhite, maxLines = 1)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onScrubTemp,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = EmeraldSafe, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Wipe Temp (${Formatters.formatBytes(stagingBytes)})", color = CrispWhite, maxLines = 1)
-                    }
-                    OutlinedButton(
-                        onClick = onOpenHistory,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.History, contentDescription = null, tint = SlateSecondary, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Audit Log", color = CrispWhite, maxLines = 1)
-                    }
+                    HairlineDivider()
+                    SettingNavRow("Clear temp cache", Formatters.formatBytes(stagingBytes), onClick = onScrubTemp)
                 }
             }
         }
 
-        // Honest Security Model & Licenses
+        // General Group
         item {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Security Model & Licenses", style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                    StatusPill("Transparent", EmeraldSafe)
+            Column {
+                SectionLabel("General")
+                UtilitySurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                    SettingNavRow("Activity log", null, onClick = onOpenHistory)
+                    HairlineDivider()
+                    SettingNavRow("About & Licenses", "v1.0.0") { showAboutDialog = true }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = listOf(
-                        "• Engine: $engineVersion (AES-256-CBC + SHA-256 2^19 KDF, standard .7z format).",
-                        "• Offline-only: No INTERNET permission; cloud backup disabled.",
-                        "• Non-destructive: Original USB files are never automatically deleted.",
-                        "• Practical Limits: Strong passphrases (70+ bits) remain essential against offline GPU cracking on stolen drives. Overwriting temp files on flash/UFS is best-effort defense-in-depth alongside Android FBE.",
-                        "• Licenses: USB Vault (MIT) • 7-Zip / 7-Zip-JBinding-4Android (GNU LGPL v2.1) • AndroidX & Kotlin (Apache 2.0)."
-                    ).joinToString(separator = "\n"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SlateSecondary
-                )
             }
         }
     }
@@ -218,26 +159,28 @@ fun SecuritySettingsScreen(
     if (showChangePassDialog) {
         AlertDialog(
             onDismissRequest = { showChangePassDialog = false },
-            containerColor = NavyCardSurface,
-            title = { Text("Rotate Master Passphrase", color = CrispWhite) },
+            containerColor = CarbonSurface,
+            title = { Text("Change Master Password", color = InkPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = currentPass,
                         onValueChange = { currentPass = it },
-                        label = { Text("Current Passphrase") },
+                        label = { Text("Current password") },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation()
+                        visualTransformation = PasswordVisualTransformation(),
+                        colors = utilityTextFieldColors()
                     )
                     OutlinedTextField(
                         value = nextPass,
                         onValueChange = { nextPass = it },
-                        label = { Text("New Passphrase (min 6 chars)") },
+                        label = { Text("New password (min 6 chars)") },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation()
+                        visualTransformation = PasswordVisualTransformation(),
+                        colors = utilityTextFieldColors()
                     )
                     changeFeedback?.let { msg ->
-                        Text(msg, style = MaterialTheme.typography.bodyMedium, color = ElectricCyan)
+                        Text(msg, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
                     }
                 }
             },
@@ -256,33 +199,78 @@ fun SecuritySettingsScreen(
                             }
                         }
                     }
-                ) { Text("Update", color = ElectricCyan) }
+                ) { Text("Save", color = InkPrimary) }
             },
             dismissButton = {
-                TextButton(onClick = { showChangePassDialog = false }) { Text("Close", color = SlateSecondary) }
+                TextButton(onClick = { showChangePassDialog = false }) { Text("Cancel", color = InkSecondary) }
+            }
+        )
+    }
+
+    if (showAboutDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutDialog = false },
+            containerColor = CarbonSurface,
+            title = { Text("USB Vault", color = InkPrimary) },
+            text = {
+                Text(
+                    text = listOf(
+                        "Engine: $engineVersion (AES-256 standard .7z)",
+                        "Offline only — no internet permission.",
+                        "Original files are never automatically deleted.",
+                        "USB Vault: MIT License",
+                        "7-Zip / 7-Zip-JBinding-4Android: GNU LGPL v2.1",
+                        "AndroidX & Kotlin: Apache License 2.0"
+                    ).joinToString(separator = "\n"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showAboutDialog = false }) { Text("Close", color = InkPrimary) }
             }
         )
     }
 }
 
 @Composable
-private fun SettingToggle(
+private fun SettingSwitchRow(
     title: String,
-    subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = CrispWhite)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = SlateMuted)
-        }
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = InkPrimary, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SettingNavRow(
+    title: String,
+    value: String?,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = InkPrimary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (value != null) {
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+            }
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = InkMuted)
+        }
     }
 }

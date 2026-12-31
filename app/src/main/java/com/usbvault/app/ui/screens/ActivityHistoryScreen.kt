@@ -8,15 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,18 +29,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.usbvault.app.core.util.Formatters
 import com.usbvault.app.data.local.ActivityLogEntity
-import com.usbvault.app.ui.components.GlassCard
-import com.usbvault.app.ui.components.StatusPill
-import com.usbvault.app.ui.theme.AmberWarn
-import com.usbvault.app.ui.theme.CrispWhite
-import com.usbvault.app.ui.theme.CrimsonDanger
-import com.usbvault.app.ui.theme.ElectricCyan
-import com.usbvault.app.ui.theme.EmeraldSafe
-import com.usbvault.app.ui.theme.SlateMuted
-import com.usbvault.app.ui.theme.SlateSecondary
+import com.usbvault.app.ui.components.HairlineDivider
+import com.usbvault.app.ui.components.StatusDot
+import com.usbvault.app.ui.components.UtilitySurface
+import com.usbvault.app.ui.theme.InkMuted
+import com.usbvault.app.ui.theme.InkPrimary
+import com.usbvault.app.ui.theme.InkSecondary
+import com.usbvault.app.ui.theme.StatusAmber
+import com.usbvault.app.ui.theme.StatusGreen
+import com.usbvault.app.ui.theme.StatusRed
 
 @Composable
 fun ActivityHistoryScreen(
@@ -48,7 +49,7 @@ fun ActivityHistoryScreen(
     onBack: () -> Unit,
     onClearHistory: () -> Unit
 ) {
-    val filters = listOf("ALL", "ENCRYPT", "DECRYPT", "VERIFY", "USB", "SECURITY", "CLEANUP")
+    val filters = listOf("ALL", "ENCRYPT", "DECRYPT", "VERIFY", "USB", "SECURITY")
     var selectedFilter by remember { mutableStateOf("ALL") }
 
     val visibleLogs = remember(logs, selectedFilter) {
@@ -70,15 +71,12 @@ fun ActivityHistoryScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = CrispWhite)
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = InkPrimary)
                 }
-                Column {
-                    Text("Activity Audit Log", style = MaterialTheme.typography.headlineMedium, color = CrispWhite)
-                    Text("${visibleLogs.size} local security event(s)", style = MaterialTheme.typography.labelMedium, color = ElectricCyan)
-                }
+                Text("Activity", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
             }
             IconButton(onClick = onClearHistory, enabled = logs.isNotEmpty()) {
-                Icon(Icons.Rounded.DeleteSweep, contentDescription = "Clear", tint = SlateSecondary)
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Clear", tint = InkSecondary)
             }
         }
 
@@ -93,50 +91,57 @@ fun ActivityHistoryScreen(
                 FilterChip(
                     selected = selectedFilter == f,
                     onClick = { selectedFilter = f },
-                    label = { Text(f) }
+                    label = { Text(f.lowercase().replaceFirstChar { it.uppercase() }) }
                 )
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (visibleLogs.isEmpty()) {
-                item {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("No activity logs recorded for this category.", style = MaterialTheme.typography.bodyMedium, color = SlateMuted)
-                    }
-                }
-            } else {
-                items(visibleLogs, key = { it.id }) { log ->
-                    GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
+        if (visibleLogs.isEmpty()) {
+            UtilitySurface(modifier = Modifier.fillMaxWidth()) {
+                Text("No activity recorded", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+            }
+        } else {
+            UtilitySurface(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 32.dp)
+                ) {
+                    itemsIndexed(visibleLogs, key = { _, log -> log.id }) { idx, log ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
-                            StatusPill(log.actionType, ElectricCyan)
-                            StatusPill(
-                                label = log.status,
+                            StatusDot(
                                 color = when (log.status) {
-                                    "SUCCESS" -> EmeraldSafe
-                                    "WARNING", "CANCELLED" -> AmberWarn
-                                    else -> CrimsonDanger
-                                }
+                                    "SUCCESS" -> StatusGreen
+                                    "WARNING", "CANCELLED" -> StatusAmber
+                                    else -> StatusRed
+                                },
+                                modifier = Modifier.padding(top = 6.dp)
                             )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(log.title, style = MaterialTheme.typography.bodyLarge, color = InkPrimary)
+                                Text(
+                                    text = log.detail,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = InkSecondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = Formatters.formatTimestamp(log.timestampMs),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = InkMuted
+                                )
+                            }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Text(log.title, style = MaterialTheme.typography.titleMedium, color = CrispWhite)
-                        Text(log.detail, style = MaterialTheme.typography.bodyMedium, color = SlateSecondary)
-                        Spacer(Modifier.height(6.dp))
-                        val meta = buildString {
-                            append(Formatters.formatTimestamp(log.timestampMs))
-                            if (log.durationMs > 0L) append(" • ${Formatters.formatDuration(log.durationMs)}")
-                            if (log.bytesProcessed > 0L) append(" • ${Formatters.formatBytes(log.bytesProcessed)}")
-                        }
-                        Text(meta, style = MaterialTheme.typography.labelMedium, color = SlateMuted)
+                        if (idx < visibleLogs.lastIndex) HairlineDivider()
                     }
                 }
             }
